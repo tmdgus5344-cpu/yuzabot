@@ -1925,6 +1925,10 @@ html.intro-on{overflow:hidden}
     box.appendChild(actions);
     document.body.appendChild(box);
     root.classList.add('intro-on');
+    // 인트로는 항상 홈페이지 맨 위에서 시작해요.
+    // 새로고침하면 브라우저가 전에 보던 위치로 스크롤을 되돌리거나, 주소 끝의 #탭이름 때문에 아래로 내려가는 일이 있어서 막아요
+    try { if ('scrollRestoration' in window.history) window.history.scrollRestoration = 'manual'; } catch (err0) { /* 막지 못해도 아래에서 맨 위로 되돌려요 */ }
+    window.scrollTo(0, 0);
 
     // 시간표(밀리초). 전체 약 5.9초
     // 0.0~0.8 밤하늘의 별들이 반짝 → 0.8~0.95 별 하나가 숨을 모음 → 0.95~1.85 '뾱! 짠'
@@ -2129,6 +2133,8 @@ html.intro-on{overflow:hidden}
         if (!hops && e >= T_DROP - 50) hops = planHops();
         if (END && e >= END) { finish(true); return; }
         if (e >= T_REV0) reveal();
+        // 인트로 도중에 화면이 아래로 내려갔다면 맨 위로 되돌려요(시점이 흔들리지 않게)
+        if (window.pageYOffset) window.scrollTo(0, 0);
         var pOff = SHIFT ? pageShift(e) : 0;
         if (SHIFT) setPage(pOff);
         var bgA = 1 - easeInOutSine(span01(e, T_REV0, T_REV1));   // 홈페이지가 보이기 시작하면 그림 하늘이 사라져요
