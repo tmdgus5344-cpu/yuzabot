@@ -88,6 +88,9 @@ module.exports = async (req, res) => {
   const clean = raw
     .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
     .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MSG_CHARS) }));
+  // 대화가 길어져 앞부분을 잘라 내면 첫 메시지가 다랭이쌤 답일 수 있어요.
+  // 대화는 항상 사용자 질문으로 시작해야 하므로, 맨 앞의 다랭이쌤 답은 빼고 보내요.
+  while (clean.length && clean[0].role !== 'user') clean.shift();
 
   if (!clean.length || clean[0].role !== 'user' || clean[clean.length - 1].role !== 'user') {
     return res.status(400).json({ error: '대화 형식이 올바르지 않아요.' });
