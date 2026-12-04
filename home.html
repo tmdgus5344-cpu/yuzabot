@@ -299,7 +299,7 @@ details[open] > summary .plus::after{transform:rotate(0deg)}
 .foot-inner{max-width:var(--wrap);margin:0 auto;padding:12px 24px 8px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px 48px;font-size:.92rem}
 .site-foot p{margin:0 0 10px;color:#3D5860}
 .site-foot strong{color:var(--ink)}
-.foot-scene{display:block;width:100%;height:clamp(220px,27vw,420px);margin-top:4px;background:linear-gradient(180deg,rgba(230,244,244,0) 0%,#F4ECD8 44%,#CFE6E4 47%,#4E9FB8 75%,#1D6A8A 100%)}
+.foot-scene{display:block;width:100%;height:min(27vw,420px);margin-top:4px;background:linear-gradient(180deg,rgba(230,244,244,0) 0%,#F4ECD8 44%,#CFE6E4 47%,#4E9FB8 75%,#1D6A8A 100%)}
 
 /* ------------------------------------------------------------
    다랭이쌤 채팅 버튼·말풍선·창
@@ -609,7 +609,7 @@ html.intro-on{overflow:hidden}
 <footer class="site-foot">
   <div class="foot-inner">
     <div>
-      <p><strong>취준섬</strong>은 국립창원대학교 남해캠퍼스 학생 팀이 수업 프로젝트로 만든 비공식 사이트예요. 학교의 공식 안내가 아니에요.</p>
+      <p><strong>취준섬</strong>은 국립창원대학교 남해캠퍼스 학생 팀이 프로젝트의 일환으로 만든 비공식 사이트예요. 학교의 공식 안내가 아니에요.</p>
       <p>금액·일정·자격 요건은 바뀔 수 있어요. 신청하기 전에 각 기관 공식 사이트에서 꼭 확인하세요. 출처는 항목마다 적어 두었어요.</p>
     </div>
     <div>
@@ -1777,7 +1777,10 @@ html.intro-on{overflow:hidden}
     cv.height = Math.round(H * dpr);
     var g = cv.getContext('2d');
     if (!g) return;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // 좁은 화면(휴대폰)에서도 PC와 똑같은 그림이 되도록, 1200px 너비로 그린 뒤 화면 크기에 맞게 줄여요
+    var REF = 1200, fit = W < REF ? W / REF : 1;
+    g.setTransform(dpr * fit, 0, 0, dpr * fit, 0, 0);
+    W = W / fit; H = H / fit;
     var rnd = makeRandom(20261207);
     var narrow = W < 700;
     var HZ = H * 0.46;                       // 수평선 높이
@@ -2109,7 +2112,7 @@ html.intro-on{overflow:hidden}
       var w = cv.clientWidth, h = cv.clientHeight;
       if (!w || !h || !foot) return;
       var d = cv.getBoundingClientRect().top - foot.getBoundingClientRect().top + h * 0.36;
-      document.documentElement.style.setProperty('--sun-x', (w < 700 ? 78 : 70) + '%');
+      document.documentElement.style.setProperty('--sun-x', '70%');
       document.documentElement.style.setProperty('--sun-d', Math.round(d) + 'px');
     }
     function draw() {
