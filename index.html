@@ -17,7 +17,7 @@
   header h1 { margin: 0; font-size: 18px; }
   header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; line-height: 1.55; font-size: 15px; white-space: pre-wrap; word-break: break-word; }
+  .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; line-height: 1.55; font-size: 15px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
   .bot { background: var(--bot); align-self: flex-start; border-bottom-left-radius: 4px; }
   .user { background: var(--user); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
   .msg.err { background: transparent; border: 1px dashed #d97706; color: #b45309; }
@@ -51,6 +51,11 @@
   body.bubble-pill .msg { border-radius: 22px; padding: 11px 16px; }
   body.bubble-pill .bot { border-bottom-left-radius: 6px; }
   body.bubble-pill .user { border-bottom-right-radius: 6px; }
+  .msg a { color: var(--brand); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
+  #review { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px 8px; }
+  #review[hidden] { display: none; }
+  #review button { border: 1px solid #d97706; background: #fff7ed; color: #9a3412; border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  footer .reset { margin-left: 6px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 0; }
 </style>
 </head>
 <body>
@@ -61,6 +66,7 @@
   </header>
   <div id="log" aria-live="polite"></div>
   <div id="examples"></div>
+  <div id="review" hidden></div>
   <form id="form">
     <textarea id="input" rows="1" placeholder="질문을 입력하세요" autocomplete="off"></textarea>
     <button id="send" type="submit">보내기</button>
@@ -120,10 +126,50 @@
     ].join('\n\n');
   }
 
+  // 답 속의 [이름](주소)와 주소를 누를 수 있는 링크로, **글자**를 굵은 글씨로 보여 준다.
+  // config.js 참고 정보에 적힌 주소의 사이트만 링크로 만들고(지어낸 주소는 글자로만), 글자와 링크를 하나씩 만들어 넣는다.
+  const LINK_HOSTS = {};
+  (String(CONFIG.knowledge || '').match(/https:\/\/[^\s,)]+/g) || []).forEach((u) => {
+    try { LINK_HOSTS[new URL(u).hostname] = true; } catch (e) { /* 이상한 주소는 건너뛴다 */ }
+  });
+  function linkOk(href) {
+    try { const u = new URL(href); return u.protocol === 'https:' && LINK_HOSTS[u.hostname] === true; } catch (e) { return false; }
+  }
+  function show(box, text) {
+    box.textContent = '';
+    const re = /\[([^\]\n]{1,80})\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s<>()\[\]"']+)|\*\*([^*\n]{1,160})\*\*/g;
+    let last = 0, m;
+    const put = (label, href) => {
+      if (linkOk(href)) {
+        const a = document.createElement('a');
+        a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
+        box.appendChild(a);
+      } else {
+        box.appendChild(document.createTextNode(label));
+      }
+    };
+    while ((m = re.exec(text)) !== null) {
+      if (m.index > last) box.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m[1] !== undefined) put(m[1], m[2]);
+      else if (m[3] !== undefined) {
+        let url = m[3], tail = '';
+        while (/[.,!?:;]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); }
+        put(url, url);
+        if (tail) box.appendChild(document.createTextNode(tail));
+      } else {
+        const b = document.createElement('strong'); b.textContent = m[4]; box.appendChild(b);
+      }
+      last = re.lastIndex;
+    }
+    if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
+    box.setAttribute('data-shown', box.textContent);
+  }
+  log.setAttribute('data-links', 'on');   // 홈페이지 쪽 링크 바꾸기와 겹치지 않게 표시
+
   function add(kind, text) {
     const d = document.createElement('div');
     d.className = 'msg ' + kind;
-    d.textContent = text;           // textContent 사용: 답변 안의 코드가 실행되지 않게
+    if (kind === 'bot') show(d, text); else d.textContent = text;   // 글자로만 넣어서 답변 안의 코드가 실행되지 않게
     if (kind === 'bot' && avatar) {   // 챗봇 말풍선 옆에 프로필
       const row = document.createElement('div'); row.className = 'row';
       const av = document.createElement('span'); av.className = 'av'; av.setAttribute('aria-hidden', 'true'); avatarEl(av);
@@ -170,9 +216,11 @@
       result = await call(text);
     }
     if (result.reply !== undefined) {
-      wait.textContent = result.reply;
+      show(wait, result.reply);
       history.push({ role: 'user', content: text });
       history.push({ role: 'assistant', content: result.reply });
+      checkWrong(result.reply);
+      saveChat();
     } else {
       wait.className = 'msg err';
       wait.textContent = result.error + ' ';
@@ -186,6 +234,86 @@
     busy = false; sendBtn.disabled = false; input.focus();
     log.scrollTop = log.scrollHeight;
   }
+
+  // ── 대화 이어 보기: 같은 탭에서 새로고침해도 대화가 남는다(탭을 닫으면 지워짐) ──
+  const SAVE_KEY = 'darangi-chat';
+  function saveChat() {
+    try { sessionStorage.setItem(SAVE_KEY, JSON.stringify(history.slice(-30))); } catch (e) { /* 저장이 막혀 있으면 그냥 넘어간다 */ }
+  }
+  (function restoreChat() {
+    let saved = [];
+    try { saved = JSON.parse(sessionStorage.getItem(SAVE_KEY) || '[]'); } catch (e) { saved = []; }
+    if (!Array.isArray(saved) || !saved.length) return;
+    saved.forEach((m) => {
+      if (!m || typeof m.content !== 'string' || (m.role !== 'user' && m.role !== 'assistant')) return;
+      history.push({ role: m.role, content: m.content });
+      add(m.role === 'user' ? 'user' : 'bot', m.content);
+    });
+    $('examples').style.display = 'none';
+  })();
+
+  // ── 오답 노트: 틀린 연습 문제를 이 브라우저에 모아 두고 다시 풀 수 있게 한다 ──
+  const WRONG_KEY = 'darangi-wrong';
+  let reviewing = '';
+  function wrongList() {
+    try { const a = JSON.parse(localStorage.getItem(WRONG_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function setWrong(a) {
+    try { localStorage.setItem(WRONG_KEY, JSON.stringify(a.slice(-20))); } catch (e) { /* 저장이 막혀 있으면 넘어간다 */ }
+    drawReview();
+  }
+  function lastQuestion() {
+    for (let i = history.length - 3; i >= 0; i--) {   // 방금 채점한 답 바로 앞의 다랭이쌤 문제
+      const m = history[i];
+      if (m.role === 'assistant' && m.content.indexOf('①') !== -1) {
+        const t = m.content;
+        const start = Math.max(0, t.search(/\(\d+\/\d+\)|\n[^\n]*\?/));
+        return t.slice(start).replace('번호로 답해 주세요.', '').trim().slice(0, 600);
+      }
+    }
+    return '';
+  }
+  function checkWrong(reply) {
+    const head = reply.trim().slice(0, 30);
+    if (/^아쉽지만 틀렸어요/.test(head)) {
+      const q = reviewing || lastQuestion();
+      if (q && wrongList().indexOf(q) === -1) setWrong(wrongList().concat(q));
+    } else if (/^정답이에요/.test(head) && reviewing) {
+      setWrong(wrongList().filter((q) => q !== reviewing));
+    }
+    if (/^(정답이에요|아쉽지만 틀렸어요)/.test(head)) reviewing = '';
+  }
+  function drawReview() {
+    const box = $('review'), list = wrongList();
+    box.textContent = '';
+    box.hidden = !list.length;
+    if (!list.length) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = '오답 다시 풀기 (' + list.length + '문제)';
+    b.onclick = () => {
+      const q = wrongList()[0];
+      if (!q) return;
+      reviewing = q;
+      ask('오답 다시 풀기: ' + q);
+    };
+    box.appendChild(b);
+  }
+  drawReview();
+
+  // ── 대화 지우기 ──
+  (function () {
+    const r = document.createElement('button');
+    r.type = 'button'; r.className = 'reset'; r.textContent = '대화 지우기';
+    r.onclick = () => {
+      try { sessionStorage.removeItem(SAVE_KEY); } catch (e) { /* 넘어간다 */ }
+      history.length = 0;
+      log.textContent = '';
+      add('bot', CONFIG.greeting);
+      $('examples').style.display = '';
+    };
+    document.querySelector('footer').appendChild(r);
+  })();
 
   $('form').addEventListener('submit', (e) => { e.preventDefault(); ask(input.value); });
   input.addEventListener('keydown', (e) => {
