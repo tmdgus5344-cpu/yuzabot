@@ -168,7 +168,7 @@ const CONFIG = {
 
   theme: {
     color: "#2D6747",
-    avatar: "images/darangi.svg",
+    avatar: "images/darangi.png",
     header: "color",
     background: "wave",
     bubble: "round"
