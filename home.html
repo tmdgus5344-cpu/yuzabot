@@ -2657,10 +2657,14 @@ html.intro-on{overflow:hidden}
   window.addEventListener('hashchange', function () {
     selectTab(window.location.hash.slice(1));
   });
-  var startId = window.location.hash.slice(1);
-  var startValid = TABS.some(function (t) { return t.id === startId; });
-  selectTab(startValid ? startId : TABS[0].id);
-  if (startValid) selectTab(startId, { scroll: true, instant: true });
+  // 처음 들어오면 언제나 맨 위에서 첫 탭(2027 시험일정)부터 보여 줘요.
+  // 예전에 누른 탭 이름(#voice 등)이 주소에 남아 있어도 그 탭으로 건너뛰지 않아요.
+  if (window.location.hash) {
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (e) { /* 주소만 그대로 남아요 */ }
+  }
+  if ('scrollRestoration' in history) { try { history.scrollRestoration = 'manual'; } catch (e) { /* 무시 */ } }
+  selectTab(TABS[0].id);
+  window.scrollTo(0, 0);
   runIntro(chat);
 })();
 </script>
