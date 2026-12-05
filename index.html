@@ -69,10 +69,10 @@
   <div id="examples"></div>
   <div id="review" hidden></div>
   <form id="form">
-    <textarea id="input" rows="1" placeholder="질문을 입력하세요" autocomplete="off" aria-label="다랭이쌤에게 보낼 질문" maxlength="1000"></textarea>
+    <textarea id="input" rows="1" placeholder="질문 입력" autocomplete="off" aria-label="다랭이쌤에게 보낼 질문" maxlength="1000"></textarea>
     <button id="send" type="submit">보내기</button>
   </form>
-  <footer>AI가 만든 답변이라 틀릴 수 있어요. 중요한 내용은 직접 확인하세요. 개인정보는 입력하지 마세요.</footer>
+  <footer>AI 답변은 틀릴 수 있음. 중요한 내용은 직접 확인. 개인정보 입력 금지.</footer>
 </div>
 
 <script src="config.js"></script>
@@ -119,9 +119,37 @@
     $('examples').appendChild(b);
   });
 
+  // 오늘 날짜(한국 시간). AI는 오늘이 며칠인지 모르므로 지시문에 적어 준다
+  function todayKST() {
+    const k = new Date(Date.now() + 9 * 3600 * 1000);
+    return k.getUTCFullYear() + '년 ' + (k.getUTCMonth() + 1) + '월 ' + k.getUTCDate() + '일(' + '일월화수목금토'[k.getUTCDay()] + ')';
+  }
+  // 참고 정보의 2027년 시험일정 줄을 읽어, 오늘부터 각 일정까지 며칠 남았는지 미리 계산해 둔다(AI가 날짜 계산을 틀리지 않게)
+  function daysLeft() {
+    const k = new Date(Date.now() + 9 * 3600 * 1000);
+    const today = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate());
+    const day = (mm, dd) => Math.round((Date.UTC(2027, +mm - 1, +dd) - today) / 86400000);
+    const out = [];
+    const re = /^- (기능사|기사·산업기사·서비스) (\d)회: (.+)$/gm;
+    let m;
+    while ((m = re.exec(String(CONFIG.knowledge || '')))) {
+      ['필기 원서접수', '필기시험', '실기 원서접수', '실기시험'].forEach((name) => {
+        const d = new RegExp(name + ' (\\d{1,2})\\.(\\d{1,2})(?:~(\\d{1,2})\\.(\\d{1,2}))?').exec(m[3]);
+        if (!d) return;
+        const start = day(d[1], d[2]);
+        const end = d[3] ? day(d[3], d[4]) : start;
+        if (start > 0) out.push(m[1] + ' ' + m[2] + '회 ' + name + ' 시작까지 ' + start + '일');
+        else if (end >= 0) out.push(m[1] + ' ' + m[2] + '회 ' + name + ' 진행 중(오늘 포함 ' + (end + 1) + '일 남음)');
+      });
+    }
+    return out;
+  }
   function systemPrompt() {
+    const left = daysLeft();
     return [
       CONFIG.role.trim(),
+      '[오늘 날짜]\n한국 시간으로 오늘은 ' + todayKST() + '이다. 이미 지난 일정인지는 이 날짜로 판단한다.' +
+        (left.length ? '\n며칠 남았는지 물으면 직접 계산하지 말고 아래 숫자를 그대로 쓴다(2027년 정기시험, 오늘 기준).\n' + left.join('\n') : ''),
       '[말투]\n' + CONFIG.tone.trim(),
       '[규칙]\n' + CONFIG.rules.trim(),
       '[참고 정보]\n' + CONFIG.knowledge.trim()
@@ -267,6 +295,7 @@
     if (!(reviewOn && (text.length <= 20 || MORE_RE.test(text))) && !/^\s*오답/.test(text)) { reviewOn = false; drawReview(); }          // 다시 보내기일 때는 내 말풍선을 또 만들지 않는다
     input.value = ''; input.style.height = 'auto';
     const wait = add('bot', '답변을 만드는 중…');
+    const slow = setTimeout(() => { if (myGen === gen) wait.textContent = '답이 조금 늦어지고 있어요. 조금만 기다려 주세요…'; }, 15000);
     let result = await call(text);
     // AI가 바쁠 때(503)는 잠시 뒤 자동으로 한 번 더 시도한다
     if (result.error && /503/.test(result.error) && myGen === gen) {
@@ -274,6 +303,7 @@
       await new Promise((ok) => setTimeout(ok, 3000));
       result = await call(text);
     }
+    clearTimeout(slow);
     if (myGen !== gen) return;   // 기다리는 사이에 '대화 지우기'를 눌렀으면 이 답은 버려요(지우기 때 이미 다시 보낼 수 있게 해 둠)
     if (result.reply !== undefined) {
       show(wait, result.reply);
