@@ -82,7 +82,8 @@ module.exports = async (req, res) => {
     return res.status(429).json({ error: '질문이 너무 빨라요. 잠시 후 다시 해 주세요.' });
   }
 
-  const body = typeof req.body === 'string' ? safeParse(req.body) : req.body || {};
+  const parsed = typeof req.body === 'string' ? safeParse(req.body) : req.body;
+  const body = parsed && typeof parsed === 'object' ? parsed : {};   // 본문이 비었거나 null이어도 멈추지 않게
   const system = String(body.system || '').slice(0, MAX_SYSTEM_CHARS);
   const raw = Array.isArray(body.messages) ? body.messages.slice(-MAX_MESSAGES) : [];
   const clean = raw
@@ -93,7 +94,7 @@ module.exports = async (req, res) => {
   while (clean.length && clean[0].role !== 'user') clean.shift();
 
   if (!clean.length || clean[0].role !== 'user' || clean[clean.length - 1].role !== 'user') {
-    return res.status(400).json({ error: '대화 형식이 올바르지 않아요.' });
+    return res.status(400).json({ error: "대화 기록이 꼬였어요. 아래 '대화 지우기'를 누른 뒤 다시 물어봐 주세요." });
   }
 
   try {
@@ -161,11 +162,16 @@ module.exports = async (req, res) => {
           : `답변을 만들지 못했어요. 잠시 후 다시 해 주세요. (오류 ${code})`;
       return res.status(502).json({ error: msg });
     }
-    const parts = data.candidates?.[0]?.content?.parts || [];
-    const text = parts.map((p) => p.text || '').join('').trim();
+    const cand = data.candidates?.[0] || {};
+    const parts = cand.content?.parts || [];
+    // 모델이 속으로 생각한 내용(thought)은 빼고, 실제 답만 보여 줘요
+    let text = parts.filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+    if (text && cand.finishReason === 'MAX_TOKENS') {
+      text += "\n\n(답이 길어서 중간에 끊겼어요. '이어서 알려줘'라고 보내 주세요.)";
+    }
     if (!text) {
       // 빈 답: 이유를 로그에 남깁니다. (MAX_TOKENS: 길이 상한에 닿음, SAFETY: 안전 규칙에 걸림 등)
-      console.log('Gemini 빈 답', JSON.stringify({ finishReason: data.candidates?.[0]?.finishReason, promptFeedback: data.promptFeedback, usage: data.usageMetadata }).slice(0, 400));
+      console.log('Gemini 빈 답', JSON.stringify({ finishReason: cand.finishReason, promptFeedback: data.promptFeedback, usage: data.usageMetadata }).slice(0, 400));
       return res.status(200).json({ reply: '답변을 만들 수 없는 질문이에요. 다르게 물어봐 주세요.' });
     }
     return res.status(200).json({ reply: text });
