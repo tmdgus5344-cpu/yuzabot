@@ -8,9 +8,9 @@
 // 기본값: 빠른 gemini-3.5-flash-lite 를 먼저 쓰고, 바쁘거나 없으면 gemini-3.8-flash, gemini-4-hydrogen 순으로 넘어갑니다.
 // (모델 이름은 서비스 업데이트로 바뀔 수 있어요. AI Studio의 모델 목록에서 확인합니다)
 const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite,gemini-3.8-flash,gemini-4-hydrogen').split(',').map((m) => m.trim()).filter(Boolean);
-const RETRY_WAIT_MS = 1500;      // 모델이 바쁠 때(503) 다시 시도하기 전 기다리는 시간
-const CALL_TIMEOUT_MS = 20000;   // 모델 한 번 호출을 기다리는 최대 시간
-const TOTAL_TIMEOUT_MS = 40000;  // 한 질문에 쓰는 전체 시간(이 시간이 지나면 새 시도를 하지 않음)
+const RETRY_WAIT_MS = 1500;      // 모델이 바쁠 때(503) 다시 묻기 전 기다리는 시간
+const HEDGE_MS = 20000;          // 이 시간이 지나도 답이 없으면, 기다리면서 다음 모델에도 같이 물어봄
+const TOTAL_TIMEOUT_MS = 52000;  // 한 질문에 쓰는 전체 시간 (화면은 60초까지 기다리므로 그보다 짧게)
 const MAX_OUTPUT_TOKENS = 4096;  // 답변 길이 상한 (생각하는 모델은 생각에 쓰는 토큰도 포함되므로 넉넉하게)
 const THINKING = (process.env.GEMINI_THINKING || '').trim();  // 선택: 생각 수준(예: low). 비우면 모델 기본값
 const MAX_MESSAGES = 12;         // 한 번에 보내는 대화 길이 상한
@@ -69,6 +69,83 @@ const SAFETY = `[공통 규칙 - 항상 지킨다]
 - 확실하지 않은 사실(채용 일정, 합격 기준, 연봉 등)은 지어내지 말고 직접 확인하도록 안내한다.
 - 혐오, 폭력, 불법 행위에 도움이 되는 답은 하지 않는다.`;
 
+// 모델에 묻는 방식
+// 1) 첫 번째 모델에 먼저 묻습니다.
+// 2) HEDGE_MS(20초)가 지나도 답이 없으면, 그 모델은 계속 기다리면서 다음 모델에도 같이 묻고 먼저 온 답을 씁니다.
+//    (Gemini가 가끔 답 없이 멈춰 있는 경우가 있어서, 끊고 처음부터 다시 묻는 것보다 빠릅니다)
+// 3) 어떤 모델이 바로 실패하면(바쁨 503, 사용량 429, 없는 모델 404 등) 기다리지 않고 다음 모델에 묻습니다.
+//    바쁨(500·503·504)이나 연결 실패는 다른 모델을 다 해 본 뒤 그 모델에 한 번 더 묻습니다.
+// 4) 전체 TOTAL_TIMEOUT_MS(52초)가 지나면 모두 멈추고 '답이 늦어요(504)'를 알립니다.
+// 시도마다 모델 이름, 결과 번호, 걸린 시간을 로그에 남깁니다. (Vercel Logs에서 확인)
+const ERROR_ORDER = [429, 503, 500, 504, 403, 400, 404];   // 모두 실패했을 때 어떤 오류를 알릴지 (앞쪽 우선)
+function askModels(apiKey, payload, payloadPlain) {
+  return new Promise((resolve) => {
+    const queue = MODELS.map((model) => ({ model, retry: false }));
+    const ctls = new Set();
+    const fails = [];
+    let running = 0;
+    let done = false;
+    let hedge = null;
+    const finish = (out) => {
+      if (done) return;
+      done = true;
+      clearTimeout(hedge);
+      clearTimeout(deadline);
+      ctls.forEach((c) => c.abort());   // 아직 기다리는 다른 모델은 그만 기다림
+      resolve(out);
+    };
+    const deadline = setTimeout(() => finish({ r: { ok: false, status: 504 }, data: {} }), TOTAL_TIMEOUT_MS);
+    const giveUp = () => {
+      const code = ERROR_ORDER.find((c) => fails.includes(c)) || fails[0] || 504;
+      finish({ r: { ok: false, status: code }, data: {} });
+    };
+    const next = () => {
+      if (done) return;
+      clearTimeout(hedge);
+      const job = queue.shift();
+      if (!job) { if (running === 0) giveUp(); return; }
+      call(job, payload);
+      if (queue.length && running < 2) hedge = setTimeout(next, HEDGE_MS);   // 같이 묻는 모델은 최대 2개
+    };
+    const call = async (job, body) => {
+      running++;
+      const ctl = new AbortController();
+      ctls.add(ctl);
+      const t0 = Date.now();
+      let r;
+      let data = {};
+      try {
+        if (job.retry) await new Promise((ok) => setTimeout(ok, RETRY_WAIT_MS));
+        if (done) throw Object.assign(new Error('done'), { name: 'AbortError' });
+        r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(job.model)}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
+            body,
+            signal: ctl.signal,
+          }
+        );
+        data = await r.json().catch(() => ({}));
+      } catch (e) {
+        r = { ok: false, status: 504 };   // 연결 실패 또는 그만 기다림
+        data = { error: { message: String(e && e.name) } };
+      }
+      ctls.delete(ctl);
+      running--;
+      if (done) return;   // 이미 다른 모델의 답을 썼거나 시간이 다 됨
+      console.log('Gemini', job.model, r.status, `${Date.now() - t0}ms`, job.retry ? '다시 묻기' : '');
+      if (r.ok) return finish({ r, data });
+      console.error('Gemini error', job.model, r.status, JSON.stringify(data).slice(0, 300));
+      if (r.status === 400 && payloadPlain && body !== payloadPlain) return call(job, payloadPlain);   // 생각 설정 없이 바로 다시
+      fails.push(r.status);
+      if ((r.status === 500 || r.status === 503 || r.status === 504) && !job.retry) queue.push({ model: job.model, retry: true });
+      next();
+    };
+    next();
+  });
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST만 가능해요.' });
 
@@ -109,43 +186,9 @@ module.exports = async (req, res) => {
         : { maxOutputTokens: MAX_OUTPUT_TOKENS },
     });
 
-    // 모델을 차례로 시도합니다. 바쁠 때(503)는 같은 모델로 한 번 더 시도한 뒤 다음 모델로 넘어갑니다.
-    // 시도마다 모델 이름, 결과 번호, 걸린 시간을 로그에 남깁니다. (Vercel Logs에서 확인)
-    const attempts = 2;
-    const started = Date.now();
-    let r = { ok: false, status: 504 };
-    let data = {};
-    for (const model of MODELS) {
-      for (let i = 0; i < attempts; i++) {
-        if (Date.now() - started > TOTAL_TIMEOUT_MS) break;
-        const t0 = Date.now();
-        const ctl = new AbortController();
-        const timer = setTimeout(() => ctl.abort(), CALL_TIMEOUT_MS);
-        try {
-          r = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
-            {
-              method: 'POST',
-              headers: { 'content-type': 'application/json', 'x-goog-api-key': apiKey },
-              body: payload,
-              signal: ctl.signal,
-            }
-          );
-          data = await r.json().catch(() => ({}));
-        } catch (e) {
-          r = { ok: false, status: 504 };   // 시간 초과 또는 연결 실패
-          data = { error: { message: String(e && e.name) } };
-        } finally {
-          clearTimeout(timer);
-        }
-        console.log('Gemini', model, r.status, `${Date.now() - t0}ms`, `시도 ${i + 1}`);
-        if (r.ok) break;
-        console.error('Gemini error', model, r.status, JSON.stringify(data).slice(0, 300));
-        if (r.status !== 503 && r.status !== 500 && r.status !== 504) break;
-        if (i < attempts - 1) await new Promise((ok) => setTimeout(ok, RETRY_WAIT_MS));
-      }
-      if (r.ok) break;
-    }
+    // 생각 설정을 모르는 모델이 400을 돌려주면 생각 설정 없이 다시 묻기 위한 본문
+    const payloadPlain = THINKING ? JSON.stringify({ ...JSON.parse(payload), generationConfig: { maxOutputTokens: MAX_OUTPUT_TOKENS } }) : null;
+    const { r, data } = await askModels(apiKey, payload, payloadPlain);
     if (!r.ok) {
       const code = r.status;
       const msg =
