@@ -927,7 +927,7 @@ html.intro-on{overflow:hidden}
     }
   ];
   var SUPPORT_MORE = [
-    { label: '온통청년', url: 'https://www.youthcenter.go.kr', desc: '중앙부처와 지자체 청년정책을 한곳에서 검색해요.' }
+    { label: '온통청년', url: 'https://www.youthcenter.go.kr', desc: '중앙부처·지자체 청년정책 통합 검색' }
   ];
 
   // 경남·남해 혜택
@@ -956,8 +956,8 @@ html.intro-on{overflow:hidden}
     }
   ];
   var LOCAL_MORE = [
-    { label: '경상남도 청년정보플랫폼', url: 'https://youth.gyeongnam.go.kr', desc: '경남도와 시군의 청년정책을 맞춤 검색하고, 남해청년센터 같은 시군 청년센터로 연결돼요.' },
-    { label: '남해군청', url: 'https://www.namhae.go.kr', desc: '남해군 청년 지원사업 모집 공고는 군청 누리집의 새소식·공고에서 확인해요.' }
+    { label: '경상남도 청년정보플랫폼', url: 'https://youth.gyeongnam.go.kr', desc: '경남도·시군 청년정책 맞춤 검색, 시군 청년센터(남해청년센터 등) 연결' },
+    { label: '남해군청', url: 'https://www.namhae.go.kr', desc: '남해군 청년 지원사업 모집 공고 (누리집 새소식·공고)' }
   ];
 
   // 취업 사이트 (주소는 두 곳 이상에서 확인한 것만)
@@ -971,26 +971,26 @@ html.intro-on{overflow:hidden}
   ];
   var TYPE_LABEL = { gov: '공공', biz: '민간', org: '단체' };
   var SITES = [
-    { cat: 'jobs', type: 'gov', name: '고용24', url: 'https://www.work24.go.kr', domain: 'work24.go.kr', desc: '고용노동부 통합 고용서비스. 채용공고, 국민취업지원제도, 내일배움카드 신청까지 한곳에서.' },
-    { cat: 'jobs', type: 'gov', name: '잡알리오', url: 'https://job.alio.go.kr', domain: 'job.alio.go.kr', desc: '공공기관 채용공고 모음. 기관별 신입 초임과 평균보수도 비교해요.' },
-    { cat: 'jobs', type: 'gov', name: '나라일터', url: 'https://www.gojobs.go.kr', domain: 'gojobs.go.kr', desc: '공무원과 공공 부문 채용정보(인사혁신처).' },
-    { cat: 'jobs', type: 'gov', name: '월드잡플러스', url: 'https://www.worldjob.or.kr', domain: 'worldjob.or.kr', desc: '해외취업과 해외진출 정보(한국산업인력공단).' },
-    { cat: 'jobs', type: 'biz', name: '사람인', url: 'https://www.saramin.co.kr', domain: 'saramin.co.kr', desc: '민간 채용공고 검색.' },
-    { cat: 'jobs', type: 'biz', name: '잡코리아', url: 'https://www.jobkorea.co.kr', domain: 'jobkorea.co.kr', desc: '민간 채용공고 검색.' },
-    { cat: 'jobs', type: 'biz', name: '원티드', url: 'https://www.wanted.co.kr', domain: 'wanted.co.kr', desc: '채용공고와 회사별 연봉·인원 정보.' },
-    { cat: 'company', type: 'gov', name: 'DART 전자공시시스템', url: 'https://dart.fss.or.kr', domain: 'dart.fss.or.kr', desc: '회사 이름으로 사업보고서와 재무제표를 무료로 찾아봐요(금융감독원). 주로 상장사와 일정 규모 이상 회사가 나와요.' },
-    { cat: 'company', type: 'gov', name: '중소기업현황정보시스템', url: 'https://sminfo.mss.go.kr', domain: 'sminfo.mss.go.kr', desc: 'DART에 안 나오는 중소기업의 일반 현황을 찾아봐요.' },
-    { cat: 'company', type: 'biz', name: '잡플래닛', url: 'https://www.jobplanet.co.kr', domain: 'jobplanet.co.kr', desc: '현직자 기업 리뷰, 연봉, 면접 후기. 이용자가 올린 의견이라 참고만 하세요.' },
-    { cat: 'company', type: 'biz', name: '캐치', url: 'https://www.catch.co.kr', domain: 'catch.co.kr', desc: '기업분석, 현직자 리뷰, 합격 후기와 채용공고.' },
-    { cat: 'license', type: 'gov', name: '큐넷', url: 'https://www.q-net.or.kr', domain: 'q-net.or.kr', desc: '국가기술자격 원서접수, 시험일정, 응시자격.' },
-    { cat: 'license', type: 'org', name: '대한상공회의소 자격평가사업단', url: 'https://license.korcham.net', domain: 'license.korcham.net', desc: '컴퓨터활용능력 등 상공회의소가 시행하는 자격.' },
-    { cat: 'activity', type: 'biz', name: '링커리어', url: 'https://linkareer.com', domain: 'linkareer.com', desc: '대외활동, 공모전, 인턴 공고와 합격 자기소개서.' },
-    { cat: 'policy', type: 'gov', name: '온통청년', url: 'https://www.youthcenter.go.kr', domain: 'youthcenter.go.kr', desc: '중앙부처와 지자체 청년정책 통합 검색(국무조정실·한국고용정보원).' },
-    { cat: 'policy', type: 'gov', name: '경상남도 청년정보플랫폼', url: 'https://youth.gyeongnam.go.kr', domain: 'youth.gyeongnam.go.kr', desc: '경남도와 시군 청년정책 맞춤 검색.' },
-    { cat: 'policy', type: 'gov', name: '남해군청', url: 'https://www.namhae.go.kr', domain: 'namhae.go.kr', desc: '남해군 청년 지원사업 모집 공고.' },
-    { cat: 'field', type: 'org', name: '한국방위산업진흥회', url: 'https://www.kdia.or.kr', domain: 'kdia.or.kr', desc: "방산 분야 단체. '회원사 채용공고' 게시판이 있어요.", rel: '방산기계AI과' },
-    { cat: 'field', type: 'gov', name: '한국관광공사 관광전문인력포털', url: 'https://academy.visitkorea.or.kr', domain: 'academy.visitkorea.or.kr', desc: '관광 분야 인력 포털.', rel: '항공호텔관광과' },
-    { cat: 'field', type: 'gov', name: '병무청 산업기능요원·전문연구요원 안내', url: 'https://www.mma.go.kr/contents.do?mc=mma0000760', domain: 'mma.go.kr', desc: '병역지정업체에서 일하며 병역을 이행하는 제도를 설명해요.' }
+    { cat: 'jobs', type: 'gov', name: '고용24', url: 'https://www.work24.go.kr', domain: 'work24.go.kr', desc: '채용공고, 국민취업지원제도·내일배움카드 신청' },
+    { cat: 'jobs', type: 'gov', name: '잡알리오', url: 'https://job.alio.go.kr', domain: 'job.alio.go.kr', desc: '공공기관 채용공고, 기관별 신입 초임·평균보수' },
+    { cat: 'jobs', type: 'gov', name: '나라일터', url: 'https://www.gojobs.go.kr', domain: 'gojobs.go.kr', desc: '공무원·공공 부문 채용정보' },
+    { cat: 'jobs', type: 'gov', name: '월드잡플러스', url: 'https://www.worldjob.or.kr', domain: 'worldjob.or.kr', desc: '해외취업·해외진출 정보' },
+    { cat: 'jobs', type: 'biz', name: '사람인', url: 'https://www.saramin.co.kr', domain: 'saramin.co.kr', desc: '민간 채용공고 검색' },
+    { cat: 'jobs', type: 'biz', name: '잡코리아', url: 'https://www.jobkorea.co.kr', domain: 'jobkorea.co.kr', desc: '민간 채용공고 검색' },
+    { cat: 'jobs', type: 'biz', name: '원티드', url: 'https://www.wanted.co.kr', domain: 'wanted.co.kr', desc: '채용공고, 회사별 연봉·인원 정보' },
+    { cat: 'company', type: 'gov', name: 'DART 전자공시시스템', url: 'https://dart.fss.or.kr', domain: 'dart.fss.or.kr', desc: '사업보고서·재무제표 무료 열람 (주로 상장사·일정 규모 이상 회사)' },
+    { cat: 'company', type: 'gov', name: '중소기업현황정보시스템', url: 'https://sminfo.mss.go.kr', domain: 'sminfo.mss.go.kr', desc: 'DART에 없는 중소기업 일반 현황' },
+    { cat: 'company', type: 'biz', name: '잡플래닛', url: 'https://www.jobplanet.co.kr', domain: 'jobplanet.co.kr', desc: '현직자 기업 리뷰·연봉·면접 후기 (이용자 작성, 참고용)' },
+    { cat: 'company', type: 'biz', name: '캐치', url: 'https://www.catch.co.kr', domain: 'catch.co.kr', desc: '기업분석·현직자 리뷰·합격 후기, 채용공고' },
+    { cat: 'license', type: 'gov', name: '큐넷', url: 'https://www.q-net.or.kr', domain: 'q-net.or.kr', desc: '국가기술자격 원서접수·시험일정·응시자격' },
+    { cat: 'license', type: 'org', name: '대한상공회의소 자격평가사업단', url: 'https://license.korcham.net', domain: 'license.korcham.net', desc: '컴퓨터활용능력 등 상공회의소 시행 자격' },
+    { cat: 'activity', type: 'biz', name: '링커리어', url: 'https://linkareer.com', domain: 'linkareer.com', desc: '대외활동·공모전·인턴 공고, 합격 자기소개서' },
+    { cat: 'policy', type: 'gov', name: '온통청년', url: 'https://www.youthcenter.go.kr', domain: 'youthcenter.go.kr', desc: '중앙부처·지자체 청년정책 통합 검색' },
+    { cat: 'policy', type: 'gov', name: '경상남도 청년정보플랫폼', url: 'https://youth.gyeongnam.go.kr', domain: 'youth.gyeongnam.go.kr', desc: '경남도·시군 청년정책 맞춤 검색' },
+    { cat: 'policy', type: 'gov', name: '남해군청', url: 'https://www.namhae.go.kr', domain: 'namhae.go.kr', desc: '남해군 청년 지원사업 모집 공고' },
+    { cat: 'field', type: 'org', name: '한국방위산업진흥회', url: 'https://www.kdia.or.kr', domain: 'kdia.or.kr', desc: '방산 분야 단체, 회원사 채용공고 게시판', rel: '방산기계AI과' },
+    { cat: 'field', type: 'gov', name: '한국관광공사 관광전문인력포털', url: 'https://academy.visitkorea.or.kr', domain: 'academy.visitkorea.or.kr', desc: '관광 분야 인력 포털', rel: '항공호텔관광과' },
+    { cat: 'field', type: 'gov', name: '병무청 산업기능요원·전문연구요원 안내', url: 'https://www.mma.go.kr/contents.do?mc=mma0000760', domain: 'mma.go.kr', desc: '병역지정업체에서 일하며 병역을 이행하는 제도 안내' }
   ];
 
   // 첫 화면 다랭이 계단과 탭 (순서 = 화면 순서)
@@ -1467,7 +1467,7 @@ html.intro-on{overflow:hidden}
     return el('a', { className: 'site-link', href: s.url, target: '_blank', rel: 'noopener noreferrer' }, [
       el('span', { className: 'site-name' }, [s.name, icon('i-newwin')]),
       el('span', { className: 'site-type type-' + s.type, text: TYPE_LABEL[s.type] }),
-      el('span', { className: 'site-desc', text: s.desc + (s.rel ? ' 관련 학과: ' + s.rel + '.' : '') }),
+      el('span', { className: 'site-desc', text: s.desc + (s.rel ? ' (관련 학과: ' + s.rel + ')' : '') }),
       el('span', { className: 'site-domain', text: s.domain }),
       el('span', { className: 'sr-only', text: ' (새 창)' })
     ]);
