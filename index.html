@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>챗봇</title>
+<title>다랭이쌤</title>
 <style>
   :root { --bg:#f6f7f9; --card:#fff; --text:#1c1f24; --muted:#6b7280; --brand:#2563eb; --user:#2563eb; --bot:#eef0f4; --line:#e3e6eb; }
   @media (prefers-color-scheme: dark) {
@@ -26,7 +26,7 @@
   #examples button { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 999px; padding: 8px 12px; font-size: 13px; cursor: pointer; }
   #examples button:hover { border-color: var(--brand); }
   form { display: flex; gap: 8px; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
-  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; background: var(--card); color: var(--text); max-height: 120px; }
+  textarea { flex: 1; resize: none; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 15px; background: var(--card); color: var(--text); max-height: 120px; overflow-y: hidden; line-height: 1.45; }
   #send { border: 0; background: var(--brand); color: #fff; border-radius: 12px; padding: 0 18px; font-size: 15px; cursor: pointer; }
   #send:disabled { opacity: .5; cursor: default; }
   footer { text-align: center; font-size: 11px; color: var(--muted); padding: 0 16px 10px; }
@@ -68,7 +68,7 @@
   <div id="examples"></div>
   <div id="review" hidden></div>
   <form id="form">
-    <textarea id="input" rows="1" placeholder="질문을 입력하세요" autocomplete="off"></textarea>
+    <textarea id="input" rows="1" placeholder="질문을 입력하세요" autocomplete="off" aria-label="다랭이쌤에게 보낼 질문" maxlength="1000"></textarea>
     <button id="send" type="submit">보내기</button>
   </form>
   <footer>AI가 만든 답변이라 틀릴 수 있어요. 중요한 내용은 직접 확인하세요. 개인정보는 입력하지 마세요.</footer>
@@ -80,6 +80,7 @@
   const log = $('log'), input = $('input'), sendBtn = $('send');
   const history = [];
   let busy = false;
+  let gen = 0;   // '대화 지우기'를 누를 때마다 1씩 늘어요. 지우기 전에 보낸 질문의 답은 버려요
 
   // ── 꾸미기: config.js의 theme 값을 화면에 적용한다 (값이 없거나 틀리면 기본 모양) ──
   const T = CONFIG.theme || {};
@@ -193,7 +194,8 @@
         signal: ctl.signal
       }).finally(() => clearTimeout(timer));
       const data = await r.json().catch(() => ({}));
-      if (!r.ok) return { error: data.error || '오류가 발생했어요.' };
+      if (!r.ok) return { error: data.error || ('서버가 답을 주지 못했어요. 잠시 후 다시 해 주세요. (오류 ' + r.status + ')') };
+      if (typeof data.reply !== 'string') return { error: '답을 받지 못했어요. 잠시 후 다시 해 주세요.' };
       return { reply: data.reply };
     } catch (e) {
       return { error: '답이 오지 않거나 연결에 실패했어요. 잠시 후 다시 해 주세요.' };
@@ -201,8 +203,20 @@
   }
 
   async function ask(text, again) {
-    text = text.trim();
-    if (!text || busy) return;
+    text = String(text || '').trim();
+    if (!text) return;
+    if (busy) {   // 답을 기다리는 중이면 보내지 않고, 질문을 입력칸에 남겨 둬요(사라지지 않게)
+      if (!input.value.trim()) input.value = text;
+      return;
+    }
+    // 전화번호·주민등록번호·이메일이 보이면 AI에게 보내지 않아요(무료 AI는 입력한 내용을 서비스 개선에 쓸 수 있어요)
+    const pii = /(01[016789][-.\s]?\d{3,4}[-.\s]?\d{4})|(\d{6}[-\s]?[1-4]\d{6})|([\w.+-]+@[\w-]+\.[\w.]+)/;
+    if (pii.test(text)) {
+      input.value = text;
+      add('bot', '전화번호·주민등록번호·이메일 같은 개인정보가 들어 있어서 보내지 않았어요. 그 부분을 지우고 다시 보내 주세요.');
+      return;
+    }
+    const myGen = gen;
     busy = true; sendBtn.disabled = true;
     $('examples').style.display = 'none';
     if (!again) add('user', text);
@@ -212,11 +226,12 @@
     const wait = add('bot', '답변을 만드는 중…');
     let result = await call(text);
     // AI가 바쁠 때(503)는 잠시 뒤 자동으로 한 번 더 시도한다
-    if (result.error && /503/.test(result.error)) {
+    if (result.error && /503/.test(result.error) && myGen === gen) {
       wait.textContent = 'AI가 바빠서 잠시 뒤 한 번 더 시도해요…';
       await new Promise((ok) => setTimeout(ok, 3000));
       result = await call(text);
     }
+    if (myGen !== gen) return;   // 기다리는 사이에 '대화 지우기'를 눌렀으면 이 답은 버려요(지우기 때 이미 다시 보낼 수 있게 해 둠)
     if (result.reply !== undefined) {
       show(wait, result.reply);
       history.push({ role: 'user', content: text });
@@ -312,6 +327,9 @@
     r.type = 'button'; r.className = 'reset'; r.textContent = '대화 지우기';
     r.onclick = () => {
       try { sessionStorage.removeItem(SAVE_KEY); } catch (e) { /* 넘어간다 */ }
+      gen++;
+      busy = false; sendBtn.disabled = false;
+      reviewing = ''; reviewOn = false; drawReview();
       history.length = 0;
       log.textContent = '';
       add('bot', CONFIG.greeting);
@@ -324,7 +342,11 @@
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(input.value); }
   });
-  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; });
+  input.addEventListener('input', () => {
+    input.style.height = 'auto';
+    input.style.height = input.scrollHeight + 'px';
+    input.style.overflowY = input.scrollHeight > 120 ? 'auto' : 'hidden';   // 글이 길어 최대 높이를 넘을 때만 스크롤 막대를 보여요
+  });
 </script>
 </body>
 </html>
