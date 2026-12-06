@@ -139,7 +139,7 @@ a:hover{color:var(--ink)}
 body{position:relative}
 html{--side:calc((100% - var(--wrap)) / 2)}
 html.chat-room{--side:var(--L)}
-.heli{display:none;position:absolute;z-index:2;--heli-w:clamp(70px,calc(var(--side) - 30px),148px);left:max(10px,calc(var(--side) / 2 - var(--heli-w) / 2));top:calc(100% - var(--foot-h) * .8 - var(--heli-w) * 1.31);width:var(--heli-w);pointer-events:none}
+.heli{display:none;position:absolute;z-index:31;--heli-w:clamp(70px,calc(var(--side) - 30px),148px);left:max(10px,calc(var(--side) / 2 - var(--heli-w) / 2));top:calc(100% - var(--foot-h) * .8 - var(--heli-w) * 1.31);width:var(--heli-w);pointer-events:none}
 .heli svg{display:block;width:100%;height:auto;overflow:visible}
 .heli-go .heli{animation:heli-climb 20s infinite}
 @keyframes heli-climb{

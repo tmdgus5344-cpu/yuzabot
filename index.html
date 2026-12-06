@@ -19,6 +19,7 @@
   header p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
   #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
   .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; line-height: 1.55; font-size: 15px; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+  .msg .li { display: inline-block; width: 100%; box-sizing: border-box; padding-left: 1.1em; text-indent: -1.1em; vertical-align: top; }
   .bot { background: var(--bot); align-self: flex-start; border-bottom-left-radius: 4px; }
   .user { background: var(--user); color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
   .msg.err { background: transparent; border: 1px dashed #d97706; color: #b45309; }
@@ -165,33 +166,54 @@
   function linkOk(href) {
     try { const u = new URL(href); return u.protocol === 'https:' && LINK_HOSTS[u.hostname] === true; } catch (e) { return false; }
   }
-  function show(box, text) {
-    box.textContent = '';
+  // AI가 마크다운 목록('- ', '* ')이나 제목('# ')을 쓰면 보기 좋은 글머리표(•)로 바꾼다. 코드 블록(```) 안은 그대로 둔다.
+  function tidy(text) {
+    return String(text).split('```').map((part, i) => (i % 2 ? part : part
+      .replace(/^[ \t]*[-*•][ \t]+/gm, '• ')
+      .replace(/^[ \t]*#{1,4}[ \t]+/gm, '')
+      .replace(/\n{3,}/g, '\n\n'))).join('```');
+  }
+  // 한 줄 안의 [이름](주소) 링크, 주소, **굵게**를 글자와 링크로 하나씩 만들어 넣는다.
+  function inline(target, text) {
     const re = /\[([^\]\n]{1,80})\]\((https:\/\/[^\s)]+)\)|(https:\/\/[^\s<>()\[\]"']+)|\*\*([^*\n]{1,160})\*\*/g;
     let last = 0, m;
     const put = (label, href) => {
       if (linkOk(href)) {
         const a = document.createElement('a');
         a.href = href; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = label;
-        box.appendChild(a);
+        target.appendChild(a);
       } else {
-        box.appendChild(document.createTextNode(label));
+        target.appendChild(document.createTextNode(label));
       }
     };
     while ((m = re.exec(text)) !== null) {
-      if (m.index > last) box.appendChild(document.createTextNode(text.slice(last, m.index)));
+      if (m.index > last) target.appendChild(document.createTextNode(text.slice(last, m.index)));
       if (m[1] !== undefined) put(m[1], m[2]);
       else if (m[3] !== undefined) {
         let url = m[3], tail = '';
         while (/[.,!?:;]$/.test(url)) { tail = url.slice(-1) + tail; url = url.slice(0, -1); }
         put(url, url);
-        if (tail) box.appendChild(document.createTextNode(tail));
+        if (tail) target.appendChild(document.createTextNode(tail));
       } else {
-        const b = document.createElement('strong'); b.textContent = m[4]; box.appendChild(b);
+        const b = document.createElement('strong'); b.textContent = m[4]; target.appendChild(b);
       }
       last = re.lastIndex;
     }
-    if (last < text.length) box.appendChild(document.createTextNode(text.slice(last)));
+    if (last < text.length) target.appendChild(document.createTextNode(text.slice(last)));
+  }
+  // '• '로 시작하는 줄은 둘째 줄부터 글머리표 뒤에 맞춰 들여 써서 목록이 한눈에 보이게 한다.
+  function show(box, text) {
+    text = tidy(text);
+    box.textContent = '';
+    text.split('\n').forEach((line, i) => {
+      if (i) box.appendChild(document.createTextNode('\n'));
+      if (line.indexOf('• ') === 0) {
+        const li = document.createElement('span'); li.className = 'li';
+        inline(li, line); box.appendChild(li);
+      } else {
+        inline(box, line);
+      }
+    });
     box.setAttribute('data-shown', box.textContent);
   }
   log.setAttribute('data-links', 'on');   // 홈페이지 쪽 링크 바꾸기와 겹치지 않게 표시
