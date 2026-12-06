@@ -15,7 +15,7 @@ const MAX_OUTPUT_TOKENS = 4096;  // 답변 길이 상한 (생각하는 모델은
 const THINKING = (process.env.GEMINI_THINKING || '').trim();  // 선택: 생각 수준(예: low). 비우면 모델 기본값
 const MAX_MESSAGES = 12;         // 한 번에 보내는 대화 길이 상한
 const MAX_MSG_CHARS = 2000;      // 말 1개 글자 상한 (문제와 보기 4개가 잘리지 않게 넉넉하게)
-const MAX_SYSTEM_CHARS = 30000;  // 지시문 + 지식칸 상한
+const MAX_SYSTEM_CHARS = 36000;  // 지시문 + 지식칸 상한 (지금 약 2만 9천 자, 여유를 둠)
 const RATE_LIMIT = 30;           // IP당 분당 호출 수 (무료 한도 보호용. 교실 와이파이 공유를 고려해 상향)
 
 // 참고 정보 목록: 저장소 맨 위의 jobs.js를 서버가 읽어 지시문 뒤에 붙입니다.
