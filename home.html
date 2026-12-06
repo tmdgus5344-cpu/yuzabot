@@ -39,13 +39,15 @@ html.auto-dark .foot-scene{background:none;-webkit-mask-image:linear-gradient(18
   --wrap:1160px;
   --sheet:#F8FBF9;
   --chat-w:440px;   /* 다랭이쌤 창의 폭(열리면 홈페이지 내용이 이만큼 비켜나요) */
-  --vw:100vw;
-  --foot-h:min(27vw,420px);   /* 맨 아래 섬 그림 높이(.foot-scene과 같게) */
+  --vw:100vw;   /* 화면 폭. 큰 모니터에서 화면 전체를 키울 때는 스크립트가 px 값으로 바꿔 넣어요 */
+  --vh:100vh;   /* 화면 높이(위와 같은 이유) */
+  --foot-h:min(calc(var(--vw) * .27),420px);   /* 맨 아래 섬 그림 높이(.foot-scene과 같게) */
 }
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:70px;background:#040C15}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
 [hidden]{display:none!important}
+@supports (height:100dvh){:root{--vh:100dvh}}
 a{color:var(--green);text-underline-offset:3px}
 a:hover{color:var(--ink)}
 :focus-visible{outline:3px solid var(--sea);outline-offset:2px}
@@ -72,7 +74,7 @@ a:hover{color:var(--ink)}
 
 .hero{position:relative;z-index:1;max-width:var(--wrap);margin:0 auto;padding:8px 24px 48px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;align-items:end}
 .hero-text{padding:18px 0 84px;container-type:inline-size;container-name:herotext}
-.hero h1{margin:0 0 16px;color:#fff;font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,1.15rem + 1.9vw,2.6rem);line-height:1.2;letter-spacing:-.04em;text-wrap:balance}
+.hero h1{margin:0 0 16px;color:#fff;font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,calc(1.15rem + var(--vw) * .019),2.6rem);line-height:1.2;letter-spacing:-.04em;text-wrap:balance}
 .hero-actions{display:flex;flex-wrap:wrap;gap:10px}
 .nobr{white-space:nowrap}
 .hero-ask{display:flex;align-items:center;gap:8px;max-width:34em;padding:6px 6px 6px 8px;border-radius:999px;background:rgba(255,255,255,.96);box-shadow:0 10px 30px rgba(0,0,0,.28)}
@@ -205,7 +207,7 @@ html.chat-room{--side:var(--L)}
 .panels{position:relative;z-index:1;width:min(calc(var(--wrap) - 48px),calc(100% - 48px));margin:40px auto 0;padding:44px 48px 64px;border-radius:28px;background:var(--sheet);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 30px 80px rgba(4,18,32,.26),0 4px 14px rgba(4,18,32,.1)}
 .panel:focus{outline:none}
 .panel-head{max-width:46rem;margin:0 0 30px}
-.panel-title{margin:0 0 10px;font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,1.25rem + 1.2vw,2.15rem);line-height:1.25;letter-spacing:-.035em}
+.panel-title{margin:0 0 10px;font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,calc(1.25rem + var(--vw) * .012),2.15rem);line-height:1.25;letter-spacing:-.035em}
 .panel-lead{margin:0;color:var(--muted)}
 .notes{max-width:46rem;margin:22px 0 0;padding-left:1.2em;color:var(--muted);font-size:.93rem}
 .notes li{margin-bottom:6px}
@@ -232,7 +234,7 @@ html.chat-room{--side:var(--L)}
 
 /* 시험일정: 다음 원서접수까지 남은 날짜(큰 글씨) */
 .dday{margin:4px 0 18px;padding:22px 26px 20px;border-radius:22px;background:radial-gradient(420px 200px at 92% 0%,rgba(246,218,142,.22),transparent 70%),linear-gradient(160deg,#0F2738 0%,#14324A 100%);color:#fff;box-shadow:0 14px 30px rgba(11,31,44,.18)}
-.dday-title{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(1.65rem,1.1rem + 2vw,2.65rem);line-height:1.22;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-wrap:balance}
+.dday-title{margin:0;font-family:var(--display);font-weight:700;font-size:clamp(1.65rem,calc(1.1rem + var(--vw) * .02),2.65rem);line-height:1.22;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-wrap:balance}
 .dday-num{color:var(--gold-2)}
 .dday-when{margin:10px 0 0;color:#C9D8DE;font-size:1rem}
 
@@ -410,15 +412,14 @@ details[open] > summary .plus::after{transform:rotate(0deg)}
 .chat-launcher .avatar .icon{display:none;width:22px;height:22px}
 .chat-launcher[aria-expanded="true"] .avatar .face{display:none}
 .chat-launcher[aria-expanded="true"] .avatar .icon{display:block}
-.chat-hint{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 76px);z-index:58;display:flex;align-items:center;gap:4px;max-width:min(300px,calc(100vw - 32px));padding:10px 6px 10px 16px;border-radius:16px;background:var(--white);color:var(--ink);font-size:.93rem;font-weight:700;box-shadow:0 12px 30px rgba(11,31,44,.22);opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease}
+.chat-hint{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 76px);z-index:58;display:flex;align-items:center;gap:4px;max-width:min(300px,calc(var(--vw) - 32px));padding:10px 6px 10px 16px;border-radius:16px;background:var(--white);color:var(--ink);font-size:.93rem;font-weight:700;box-shadow:0 12px 30px rgba(11,31,44,.22);opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease}
 .chat-hint.is-visible{opacity:1;transform:none}
 .chat-hint::after{content:"";position:absolute;right:40px;bottom:-6px;width:12px;height:12px;background:var(--white);transform:rotate(45deg)}
 .chat-hint p{margin:0}
 .hint-close{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
 .hint-close:hover{background:var(--paper-2);color:var(--ink)}
 .hint-close .icon{width:16px;height:16px}
-.chat-panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px);z-index:59;display:flex;flex-direction:column;width:min(440px,calc(100vw - 32px));height:min(1100px,calc(100vh - 106px));border:1px solid rgba(14,34,48,.12);border-radius:22px;overflow:hidden;background:var(--white);box-shadow:0 30px 70px rgba(11,31,44,.34);opacity:0;transform:translateY(14px);transform-origin:bottom right;transition:opacity .18s ease,transform .18s ease}
-@supports (height:100dvh){.chat-panel{height:min(1100px,calc(100dvh - 106px))}}
+.chat-panel{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px);z-index:59;display:flex;flex-direction:column;width:min(440px,calc(var(--vw) - 32px));height:min(1100px,calc(var(--vh) - 106px));border:1px solid rgba(14,34,48,.12);border-radius:22px;overflow:hidden;background:var(--white);box-shadow:0 30px 70px rgba(11,31,44,.34);opacity:0;transform:translateY(14px);transform-origin:bottom right;transition:opacity .18s ease,transform .18s ease}
 /* 넓은 화면에서 다랭이쌤 창이 열리면, 홈페이지 내용(다랭이논 칸 포함)이 왼쪽으로 살짝 비켜나 창에 가리지 않아요.
    배경과 바다는 그대로 화면 끝까지 이어져요 */
 .site-head,.hero,.tabbar,.foot-inner{margin-left:max(0px,calc((100% - var(--wrap)) / 2));margin-right:max(0px,calc((100% - var(--wrap)) / 2));transition:margin .35s ease}
@@ -563,6 +564,28 @@ html.intro-on{overflow:hidden}
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 </style>
+<script>
+/* 화면 크기 맞춤: 큰 모니터에서는 노트북(가로 1600px)에서 보는 모습 그대로 화면에 맞게 키워요.
+   그래서 양옆이 휑하게 비지 않아요. 노트북·태블릿·휴대폰에서는 그대로(배율 1) 보여요. */
+(function () {
+  var de = document.documentElement;
+  function fit() {
+    var w = window.innerWidth, h = window.innerHeight;
+    var z = Math.min(w / 1600, h / 860, 1.6);
+    if (!(z > 1.03) || !('zoom' in de.style)) {
+      if (de.style.zoom) { de.style.zoom = ''; de.style.removeProperty('--vw'); de.style.removeProperty('--vh'); }
+      return;
+    }
+    z = Math.round(z * 100) / 100;
+    de.style.zoom = String(z);
+    de.style.setProperty('--vw', (w / z).toFixed(2) + 'px');
+    de.style.setProperty('--vh', (h / z).toFixed(2) + 'px');
+  }
+  window.pageZoom = function () { return parseFloat(de.style.zoom) || 1; };
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
 </head>
 <body>
 <script>
@@ -2075,7 +2098,7 @@ html.intro-on{overflow:hidden}
     if (!cv || !cv.getContext) return;
     var W = cv.clientWidth, H = cv.clientHeight;
     if (!W || !H) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var dpr = Math.min(3, (window.devicePixelRatio || 1) * window.pageZoom());
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     var g = cv.getContext('2d');
@@ -2414,7 +2437,7 @@ html.intro-on{overflow:hidden}
     function placeSun() {
       var w = cv.clientWidth, h = cv.clientHeight;
       if (!w || !h || !foot) return;
-      var d = cv.getBoundingClientRect().top - foot.getBoundingClientRect().top + h * 0.36;
+      var d = (cv.getBoundingClientRect().top - foot.getBoundingClientRect().top) / window.pageZoom() + h * 0.36;
       document.documentElement.style.setProperty('--sun-x', '70%');
       document.documentElement.style.setProperty('--sun-d', Math.round(d) + 'px');
     }
@@ -2696,7 +2719,7 @@ html.intro-on{overflow:hidden}
       return SHIFT * (1 - easeInOutSine(span01(e, T_REV0, T_LAND1 - 30)));
     }
     function setPage(v) {
-      for (var k = 0; k < pageEls.length; k++) pageEls[k].el.style.transform = v > 0.5 ? 'translateY(' + (v * pageEls[k].f).toFixed(1) + 'px)' : '';
+      for (var k = 0; k < pageEls.length; k++) pageEls[k].el.style.transform = v > 0.5 ? 'translateY(' + (v * pageEls[k].f / window.pageZoom()).toFixed(1) + 'px)' : '';
     }
     function cleanTerraces() {
       Array.prototype.forEach.call(document.querySelectorAll('.terrace.is-bump, .terrace.is-lit'), function (t) {
