@@ -431,6 +431,10 @@ html{--gutter:0px;--R:max(calc((100% - var(--wrap)) / 2),calc(var(--chat-w) + 40
 html.chat-room .site-head,html.chat-room .hero,html.chat-room .tabbar,html.chat-room .foot-inner{margin-left:var(--L);margin-right:var(--R)}
 html.chat-room .moon{right:max(40px,calc(var(--R) + 64px))}
 html.chat-room .terraces{margin-right:0}
+/* 다랭이쌤 창이 열려 탭 줄이 좁아지면 탭을 조금 촘촘하게, 그래도 모자라면 두 줄로(오른쪽 탭이 잘려 안 보이지 않게) */
+html.chat-room .tabbar{flex-wrap:wrap;overflow-x:visible}
+html.chat-room .tab{padding:15px 9px;gap:6px;font-size:.95rem}
+@media (max-width:1439px){html.chat-room .tab{padding:15px 7px;gap:5px}}
 html.chat-room .terrace{border-radius:62px 30px 30px 62px / 48px 30px 30px 48px}
 html.chat-room .panels,html.chat-room .faq{margin-left:calc(var(--L) + 24px);margin-right:calc(var(--R) + 24px);width:auto;max-width:calc(var(--wrap) - 48px)}
 .chat-panel.is-open{opacity:1;transform:none}
