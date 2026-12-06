@@ -141,7 +141,7 @@ html{--side:calc((100% - var(--wrap)) / 2)}
 html.chat-room{--side:var(--L)}
 .heli{display:none;position:absolute;z-index:2;--heli-w:clamp(70px,calc(var(--side) - 30px),148px);left:max(10px,calc(var(--side) / 2 - var(--heli-w) / 2));top:calc(100% - var(--foot-h) * .8 - var(--heli-w) * 1.31);width:var(--heli-w);pointer-events:none}
 .heli svg{display:block;width:100%;height:auto;overflow:visible}
-.heli-go .heli{animation:heli-climb 20s -15s infinite}
+.heli-go .heli{animation:heli-climb 20s infinite}
 @keyframes heli-climb{
   0%{top:calc(100% - var(--foot-h) * .8 - var(--heli-w) * 1.31);animation-timing-function:ease-in}
   6%{top:calc(100% - var(--foot-h) * .8 - var(--heli-w) * 1.31 - 40px);animation-timing-function:linear}
@@ -2462,15 +2462,15 @@ html.intro-on{overflow:hidden}
   function runIntro(chat) {
     var root = document.documentElement;
     root.classList.remove('intro-pending');
+    // 첫 헬기도 맨 아래 섬에서 이륙해요. 위쪽 화면까지 오는 데 시간이 걸려서 페이지가 열리자마자 출발시켜요
+    startHeli(300);
     var W = window.innerWidth, H = window.innerHeight;
     // 휴대폰처럼 좁은 화면에서는 채팅창이 화면 전체를 덮어서, 저절로 열지 않고 말풍선 안내만 보여 줘요
     function autoOpen() {
-      startHeli(1200);
       var narrow = window.matchMedia && window.matchMedia('(max-width:600px)').matches;
       if (narrow) { chat.scheduleHint(400); } else { chat.open({ focus: false }); }
     }
     if (window.location.search.indexOf('intro=off') !== -1 || introOffToday()) {
-      startHeli(1500);
       // 인트로가 없어도 넓은 화면에서는 다랭이쌤 창을 열어 둬요(홈페이지 내용은 옆으로 비켜나 가리지 않아요)
       if (chat.canDock()) setTimeout(function () { chat.open({ focus: false }); }, 500);
       else chat.scheduleHint(1600);
